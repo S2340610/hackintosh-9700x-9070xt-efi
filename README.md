@@ -1,0 +1,88 @@
+# OpenCore EFI: Ryzen 7 9700X (AM5) + Radeon RX 9070 XT on macOS Tahoe 26.6.2
+
+A working OpenCore EFI for an AM5 desktop with an **RDNA 4 Radeon RX 9070 XT**, with **Metal 3 acceleration**,
+sleep/wake, and the fixes needed for a clean desktop.
+
+**Serial numbers and Wi-Fi credentials have been removed.** You must generate your own SMBIOS (see below)
+and enter your own Wi-Fi networks before using it.
+
+## Hardware
+
+| Part | Details |
+|---|---|
+| CPU | AMD Ryzen 7 9700X (AM5) |
+| GPU | AMD Radeon RX 9070 XT (Navi 48, `1002:7550`) |
+| Board | MSI AM5 |
+| RAM | 16 GB |
+| Ethernet | Realtek RTL8125 (2.5 GbE) |
+| Wi-Fi / BT | Intel (itlwm / IntelBluetoothFirmware), MediaTek (AirportMtkWlan) |
+| Display | 2560x1600 over DisplayPort |
+
+## Software
+
+| | Version |
+|---|---|
+| macOS | Tahoe 26.6.2 (25G83) |
+| OpenCore | 1.0.8 (DEBUG build) |
+| SMBIOS | MacPro7,1 |
+| GPU driver | [AMDRadeonRDNA4](https://github.com/RX4Darwin/AMDRadeonRDNA4.kext) 0.5.3 |
+
+## What works
+
+- Metal 3 acceleration on the RX 9070 XT (via AMDRadeonRDNA4 + its user-space package)
+- 16 GB VRAM, hardware video decode
+- Sleep and wake
+- Ethernet, Wi-Fi, Bluetooth, USB
+- Booting from the internal SSD's EFI partition (`LauncherOption = Full` registers OpenCore in the firmware boot list)
+
+## Known limitations
+
+- **Refresh rate stuck at 60 Hz** on a 2560x1600 high-refresh panel: the driver (0.5.3) only offers the boot mode here.
+  Higher modes need DSC, which the driver currently supports only on 4K displays
+  (see [issue #107](https://github.com/RX4Darwin/AMDRadeonRDNA4.kext/issues/107)).
+
+## Boot-args
+
+```
+keepsyms=1 debug=0x100 amfi_get_out_of_my_way=0x1 rdna4-uclk=1187 rdna4-pvcursor=0
+```
+
+| Boot-arg | Why |
+|---|---|
+| `amfi_get_out_of_my_way=0x1` | Required by AMDRadeonRDNA4: lets WindowServer load the unsigned Metal driver bundle. |
+| `rdna4-uclk=1187` | Holds the memory clock at 1187 MHz. Fixes **flickering horizontal stripes** caused by memory clock switches under the display (workaround from [issue #104](https://github.com/RX4Darwin/AMDRadeonRDNA4.kext/issues/104)). Costs some idle power. |
+| `rdna4-pvcursor=0` | No hardware cursor (WindowServer draws the pointer). Fixes **coloured blocks around the mouse pointer after wake from sleep**: the cursor sprite in VRAM is not cleared after the card powers back up. |
+| `keepsyms=1 debug=0x100` | Readable panic logs. |
+
+Remove `-v` from boot-args to hide verbose text (already removed here). If a boot hangs, add `rdna4-off=1` in the picker to start without the GPU driver.
+
+## Required settings
+
+- **SIP**: `csr-active-config` = `03000000` (Filesystem Protections off). Without it the Metal driver bundle cannot be installed or loaded.
+- **SecureBootModel**: `Disabled`.
+- **ResizeAppleGpuBars**: `0` here. If you enable Resizable BAR in the BIOS, keep this at `10` or lower, or macOS gets no desktop.
+- **BIOS**: Above 4G Decoding on, CSM off. Enabling *Memory Context Restore* shortens the AM5 boot (RAM training).
+
+## Setup
+
+1. **Generate your own SMBIOS** for `MacPro7,1` with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) and fill in
+   `PlatformInfo > Generic`: `SystemSerialNumber`, `MLB`, `SystemUUID`, and `ROM` (your NIC's MAC address).
+   They are blank in this repo on purpose.
+2. **Wi-Fi (Intel)**: edit `EFI/OC/Kexts/itlwm.kext/Contents/Info.plist` and replace the `YOUR_WIFI_SSID` /
+   `YOUR_WIFI_PASSWORD` placeholders under `WiFiConfig`, or delete the unused entries.
+3. **USB map**: `UTBDefault.kext` is a temporary map. Build your own with [USBToolBox](https://github.com/USBToolBox/tool).
+4. Copy the `EFI` folder to your EFI partition (or a FAT32 USB stick).
+5. After the first macOS boot, install the GPU driver's user-space package **of the same release as the kext**:
+   `AMDRadeonRDNA4-0.5.3.pkg` from the [v0.5.3 release](https://github.com/RX4Darwin/AMDRadeonRDNA4.kext/releases/tag/v0.5.3)
+   (`sudo installer -pkg AMDRadeonRDNA4-0.5.3.pkg -target /`), then reboot. SIP Filesystem Protections must already be off
+   (i.e. you must have booted once with `csr-active-config = 03000000`), or the install fails with "Operation not permitted".
+
+## Credits
+
+- [Acidanthera](https://github.com/acidanthera): OpenCore, Lilu, VirtualSMC, NVMeFix, RestrictEvents, BlueToolFixup
+- [RX4Darwin/AMDRadeonRDNA4.kext](https://github.com/RX4Darwin/AMDRadeonRDNA4.kext) (BSD-3-Clause): the RDNA 4 driver
+- [OpenIntelWireless](https://github.com/OpenIntelWireless): itlwm, IntelBluetoothFirmware, IntelBTPatcher
+- [USBToolBox](https://github.com/USBToolBox), [LucyRTL8125Ethernet](https://github.com/Mieze/LucyRTL8125Ethernet),
+  AirportMtkWlan, AppleMCEReporterDisabler
+
+Each component keeps its own license. Use at your own risk.

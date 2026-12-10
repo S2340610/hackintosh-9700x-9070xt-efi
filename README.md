@@ -3,6 +3,8 @@
 A working OpenCore EFI for an AM5 desktop with an **RDNA 4 Radeon RX 9070 XT**, with **Metal 3 acceleration**,
 sleep/wake, and the fixes needed for a clean desktop.
 
+<p align="center"><img src="images/about-this-mac.png" alt="About This Mac: Ryzen 7 9700X, Radeon RX 9070 XT 16 GB, macOS Tahoe 26.6.2" width="420"></p>
+
 **Serial numbers and Wi-Fi credentials have been removed.** You must generate your own SMBIOS (see below)
 and enter your own Wi-Fi networks before using it.
 

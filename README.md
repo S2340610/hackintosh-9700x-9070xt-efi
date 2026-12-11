@@ -17,7 +17,7 @@ and enter your own Wi-Fi networks before using it.
 | Board | MSI AM5 |
 | RAM | 16 GB |
 | Ethernet | Realtek RTL8125 (2.5 GbE) |
-| Wi-Fi / BT | Intel (itlwm / IntelBluetoothFirmware), MediaTek (AirportMtkWlan) |
+| Wi-Fi / BT | MediaTek MT7922: Wi-Fi via AirportMtkWlan, Bluetooth via [SimpleMtkBtFw](https://github.com/flxxxxddd/SimpleMtkBtFw) (+ BlueToolFixup) |
 | Display | 2560x1600 over DisplayPort |
 
 ## Software
@@ -90,3 +90,12 @@ Remove `-v` from boot-args to hide verbose text (already removed here). If a boo
   AirportMtkWlan, AppleMCEReporterDisabler
 
 Each component keeps its own license. Use at your own risk.
+
+## Bluetooth (MediaTek MT7922)
+
+Works with SimpleMtkBtFw 1.1.0 + SimpleMtkBtPatcher + BlueToolFixup (Lilu first) and the two NVRAM keys from its README.
+Two things were needed on this board:
+- **USB map**: the main xHCI controller (`XH00`) only exposes 15 ports in macOS and the card's Bluetooth (`0e8d:0616`) is on port 17, so it was
+  invisible. `UTBMap.kext` (built with USBToolBox in Windows) replaces the placeholder map. It drops the MSI Mystic Light port to make room.
+- **USB ID**: SimpleMtkBtFw 1.1.0 only matches `0e8d:0608`; a `0e8d:0616` personality was added to its Info.plist.
+If Bluetooth vanishes after a reboot, power the PC off completely for ~30 s (the card can stay wedged).

@@ -39,9 +39,11 @@ and enter your own Wi-Fi networks before using it.
 
 ## Known limitations
 
-- **Refresh rate stuck at 60 Hz** on a 2560x1600 high-refresh panel: the driver (0.5.3) only offers the boot mode here.
-  Higher modes need DSC, which the driver currently supports only on 4K displays
-  (see [issue #107](https://github.com/RX4Darwin/AMDRadeonRDNA4.kext/issues/107)).
+- **Refresh rate**: stock 0.5.3 offers only the 60 Hz boot mode on this 2560x1600 240 Hz panel (its 240 Hz mode needs DSC, which the driver
+  only supports on 4K; see [issue #107](https://github.com/RX4Darwin/AMDRadeonRDNA4.kext/issues/107)). The kext in this repo is 0.5.3 **rebuilt
+  with a local patch** ([patches/](patches/rdna4-0.5.3-2560x1600-100-120hz.patch)) that adds reduced-blanking 2560x1600 **100 and 120 Hz** modes
+  and their display-timing tables. 144 Hz was tried (2640x1656 total, 629.5 MHz) and showed a garbled picture on this panel, so it is left out.
+  Untested on other panels; to go back to stock, replace the kext with the one from the official 0.5.3 release.
 
 ## Boot-args
 

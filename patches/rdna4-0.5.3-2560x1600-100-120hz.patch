@@ -1,0 +1,36 @@
+diff --git a/src/modes.cpp b/src/modes.cpp
+index 89da7fd..bc1879d 100644
+--- a/src/modes.cpp
++++ b/src/modes.cpp
+@@ -183,6 +183,20 @@ size_t build(const uint8_t *edid, size_t len, const Limits &lim, Mode *out, size
+ 			b.add(dt[i], SourceDisplayId, false);
+ 	}
+ 
++	// 2b. Local patch: this 2560x1600 panel lists only its 60 Hz DTD and a 240 Hz DisplayID timing that needs DSC;
++	//     add reduced-blanking 100/120 Hz timings (the same ones are in tools/gen/pipegen/modes-boot-dp.txt).
++	if (b.n && out[0].native && out[0].t.hActive == 2560 && out[0].t.vActive == 1600) {
++		static const uint32_t kHz[] = { 100, 120 };
++		for (uint32_t hz : kHz) {
++			Edid::DetailedTiming t {};
++			t.hActive = 2560; t.hBlank = 80; t.hSyncOffset = 8; t.hSyncWidth = 32;
++			t.vActive = 1600; t.vBlank = 56; t.vSyncOffset = 3; t.vSyncWidth = 6;
++			t.hSyncPositive = true; t.vSyncPositive = false;
++			t.pixelClockKHz = static_cast<uint32_t>((2640ull * 1656ull * hz + 500) / 1000);
++			b.add(t, SourceDisplayId, false);
++		}
++	}
++
+ 	// 3. SVDs, in the sink's listed order.
+ 	uint8_t nativeVic = 0;
+ 	for (size_t blk = 1; blk < blocks; blk++) {
+diff --git a/tools/gen/pipegen/modes-boot-dp.txt b/tools/gen/pipegen/modes-boot-dp.txt
+index 36c0dd5..188c85c 100644
+--- a/tools/gen/pipegen/modes-boot-dp.txt
++++ b/tools/gen/pipegen/modes-boot-dp.txt
+@@ -8,3 +8,6 @@
+ 1920 88 44 148  1080 4 5 36  297000 1 1 63   # 1920x1080@120.000
+ 2560 48 32 80  1440 3 5 95  604250 1 0 0   # 2560x1440@143.973
+ 1920 48 32 80  1080 3 5 69  346500 1 0 0   # 1920x1080@143.981
++# Local patch: 2560x1600 reduced-blanking modes for the NE180QDM-NZ2 panel (src/modes.cpp step 2b). 144 Hz garbled the panel.
++2560 8 32 40  1600 3 6 47  437184 1 0 0   # 2560x1600@100
++2560 8 32 40  1600 3 6 47  524621 1 0 0   # 2560x1600@120
